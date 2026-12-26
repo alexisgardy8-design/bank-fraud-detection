@@ -79,3 +79,64 @@ def compute_metrics(y, scores, amounts, threshold, review_cost, top_k, seed, is_
         "total_cost": total_cost(y, alerts, amounts, review_cost),
         "brier": brier_score_loss(y, scores) if is_probability else np.nan,
     }
+
+
+def bootstrap_pr_auc(y, scores_by_model, n_draws, seed):
+    """Recompute the PR-AUC of every model on resampled versions of the split.
+
+    All models see the same draws, so their differences can be compared draw by
+    draw. Rows are sorted once and a draw only changes how often each one counts,
+    which is much faster than calling scikit-learn thousands of times.
+    """
+    y = np.asarray(y)
+    rng = np.random.default_rng(seed)
+    prepared = {}
+    for name, scores in scores_by_model.items():
+        order = np.argsort(-np.asarray(scores), kind="stable")
+        sorted_scores = np.asarray(scores)[order]
+        last_of_group = np.append(sorted_scores[1:] != sorted_scores[:-1], True)
+        prepared[name] = (order, y[order], last_of_group)
+
+    draws = {name: np.empty(n_draws) for name in scores_by_model}
+    for i in range(n_draws):
+        counts = np.bincount(rng.integers(0, len(y), len(y)), minlength=len(y))
+        for name, (order, sorted_y, last_of_group) in prepared.items():
+            sorted_counts = counts[order]
+            alerts = np.cumsum(sorted_counts)[last_of_group]
+            found = np.cumsum(sorted_counts * sorted_y)[last_of_group]
+            precision = found / np.maximum(alerts, 1)
+            draws[name][i] = np.sum(np.diff(found, prepend=0) * precision) / found[-1]
+    return draws
+
+
+def interval(values, confidence):
+    """Return the bounds holding the central share of the bootstrap values."""
+    tail = (1 - confidence) / 2
+    low, high = np.quantile(values, [tail, 1 - tail])
+    return float(low), float(high)
+
+
+def compare_to(reference, pr_auc, draws, confidence):
+    """Compare one model with all the others: PR-AUC gap and its interval."""
+    rows = []
+    for name in pr_auc:
+        if name == reference:
+            continue
+        low, high = interval(draws[reference] - draws[name], confidence)
+        rows.append({
+            "reference": reference, "other": name,
+            "gap": pr_auc[reference] - pr_auc[name], "gap_low": low, "gap_high": high,
+            "clear_difference": low > 0 or high < 0,
+        })
+    return rows
+
+
+def choose_model(pr_auc, comparisons_with_leader, complexity):
+    """Apply the selection rule, written before any result was known.
+
+    Start from the best PR-AUC on validation. Keep every model whose gap with it
+    is not clear, then take the simplest one. PR-AUC breaks ties.
+    """
+    leader = max(pr_auc, key=pr_auc.get)
+    not_worse = [row["other"] for row in comparisons_with_leader if not row["clear_difference"]]
+    return min([leader, *not_worse], key=lambda name: (complexity[name], -pr_auc[name]))
