@@ -214,17 +214,17 @@ Models are sorted by validation PR-AUC. The selected model is in bold. Threshold
 <!-- table: validation.counts -->
 | Model | Frauds caught | Frauds missed | False alerts | Correctly ignored | Training (s) | Scoring (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| LightGBM | 41 | 16 | 0 | 56688 | 3.4 | 0.54 |
-| LightGBM + SMOTE | 39 | 18 | 1 | 56687 | 3.7 | 0.54 |
+| LightGBM | 41 | 16 | 0 | 56688 | 3.4 | 0.57 |
+| LightGBM + SMOTE | 39 | 18 | 1 | 56687 | 3.7 | 0.57 |
 | XGBoost | 40 | 17 | 2 | 56686 | 4.5 | 0.09 |
 | Logistic regression + undersampling | 41 | 16 | 2 | 56686 | 0.1 | 0.01 |
 | **Logistic regression** | 41 | 16 | 2 | 56686 | 0.3 | 0.05 |
-| LightGBM + class weights | 42 | 15 | 3 | 56685 | 3.3 | 0.56 |
+| LightGBM + class weights | 42 | 15 | 3 | 56685 | 3.3 | 0.59 |
 | Random Forest | 45 | 12 | 28 | 56660 | 25.2 | 0.15 |
-| LightGBM + undersampling | 46 | 11 | 112 | 56576 | 0.2 | 0.61 |
-| Logistic regression + SMOTE | 44 | 13 | 16 | 56672 | 0.4 | 0.02 |
+| LightGBM + undersampling | 46 | 11 | 112 | 56576 | 0.2 | 0.67 |
+| Logistic regression + SMOTE | 44 | 13 | 16 | 56672 | 0.4 | 0.01 |
 | Logistic regression + class weights | 44 | 13 | 33 | 56655 | 0.3 | 0.01 |
-| Isolation Forest | 42 | 15 | 1015 | 55673 | 0.5 | 0.21 |
+| Isolation Forest | 42 | 15 | 1015 | 55673 | 0.5 | 0.25 |
 | Amount rule | 2 | 55 | 412 | 56276 | 0.0 | 0.00 |
 | Dummy | 0 | 57 | 0 | 56688 | 0.0 | 0.00 |
 <!-- end -->
@@ -271,17 +271,17 @@ Gap between the best model on validation and the others (a positive gap favours 
 <!-- table: test.counts -->
 | Model | Frauds caught | Frauds missed | False alerts | Correctly ignored | Training (s) | Scoring (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| LightGBM | 52 | 22 | 2 | 56670 | 3.4 | 0.52 |
-| LightGBM + SMOTE | 52 | 22 | 3 | 56669 | 3.7 | 0.53 |
-| XGBoost | 53 | 21 | 2 | 56670 | 4.5 | 0.08 |
+| LightGBM | 52 | 22 | 2 | 56670 | 3.4 | 0.57 |
+| LightGBM + SMOTE | 52 | 22 | 3 | 56669 | 3.7 | 0.58 |
+| XGBoost | 53 | 21 | 2 | 56670 | 4.5 | 0.09 |
 | Logistic regression + undersampling | 53 | 21 | 3 | 56669 | 0.1 | 0.02 |
 | **Logistic regression** | 52 | 22 | 2 | 56670 | 0.3 | 0.02 |
-| LightGBM + class weights | 55 | 19 | 4 | 56668 | 3.3 | 0.55 |
+| LightGBM + class weights | 55 | 19 | 4 | 56668 | 3.3 | 0.59 |
 | Random Forest | 57 | 17 | 24 | 56648 | 25.2 | 0.15 |
-| LightGBM + undersampling | 59 | 15 | 92 | 56580 | 0.2 | 0.59 |
-| Logistic regression + SMOTE | 51 | 23 | 14 | 56658 | 0.4 | 0.02 |
+| LightGBM + undersampling | 59 | 15 | 92 | 56580 | 0.2 | 0.63 |
+| Logistic regression + SMOTE | 51 | 23 | 14 | 56658 | 0.4 | 0.01 |
 | Logistic regression + class weights | 52 | 22 | 20 | 56652 | 0.3 | 0.01 |
-| Isolation Forest | 53 | 21 | 742 | 55930 | 0.5 | 0.28 |
+| Isolation Forest | 53 | 21 | 742 | 55930 | 0.5 | 0.23 |
 | Amount rule | 1 | 73 | 275 | 56397 | 0.0 | 0.00 |
 | Dummy | 0 | 74 | 0 | 56672 | 0.0 | 0.00 |
 <!-- end -->

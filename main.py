@@ -168,7 +168,7 @@ def explain_selected(splits, trained, scores, selection, settings):
     error_table(test, scores["test"][name], outcome).to_csv(REPORTS / "error_analysis.csv", index=False)
     explanation, rows = explain_model(trained[name]["fitted"], splits["train"], test, settings)
     shap_table(explanation, rows, outcome).to_csv(REPORTS / "shap_importance.csv", index=False)
-    plot_shap(explanation, REPORTS / "figures")
+    plot_shap(explanation, settings["seed"], REPORTS / "figures")
 
 
 def main():

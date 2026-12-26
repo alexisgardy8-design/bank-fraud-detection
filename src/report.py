@@ -127,8 +127,9 @@ def plot_cost_sensitivity(sensitivity, names, folder):
     save(fig, folder, "cost_sensitivity")
 
 
-def plot_shap(explanation, folder):
+def plot_shap(explanation, seed, folder):
     """Show the most influential features and the direction of their effect."""
+    np.random.seed(seed)  # the plot spreads its points at random
     shap.plots.beeswarm(explanation, max_display=12, show=False)
     save(plt.gcf(), folder, "shap_summary")
 
