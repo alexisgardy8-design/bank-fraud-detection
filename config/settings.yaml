@@ -14,3 +14,43 @@ business:
   review_cost: 5                              # assumption: cost of checking one alert
   review_cost_sensitivity: [1, 2, 5, 10, 20, 50]
   top_k: 100                                  # daily capacity of a small review team
+
+tuning:
+  n_candidates: 12        # same number of configurations tried for every model
+  n_folds: 3              # expanding-window folds inside the training period
+  n_jobs: 6
+
+# After undersampling or SMOTE: 1 fraud for 10 legitimate transactions.
+sampling_ratio: 0.1
+
+# Values the random search can draw from.
+search_space:
+  logistic_regression:
+    C: [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30, 100]
+  random_forest:
+    max_depth: [6, 10, 16, null]
+    min_samples_leaf: [1, 3, 10]
+    max_features: [0.2, 0.4]
+    max_samples: [0.3, 0.6]
+  xgboost:
+    learning_rate: [0.03, 0.1, 0.2]
+    max_depth: [3, 5, 7]
+    min_child_weight: [1, 5]
+    subsample: [0.7, 1.0]
+    colsample_bytree: [0.5, 1.0]
+    reg_lambda: [1, 10]
+  lightgbm:
+    learning_rate: [0.01, 0.03, 0.1]
+    num_leaves: [7, 15, 31]
+    min_child_samples: [20, 100, 300]
+    subsample: [0.7, 1.0]
+    colsample_bytree: [0.5, 1.0]
+    reg_lambda: [1, 10, 100]
+  isolation_forest:
+    max_samples: [256, 1024, 4096, 16384]
+    max_features: [0.3, 0.6, 1.0]
+    n_estimators: [100, 200]
+
+n_trees:
+  random_forest: 200
+  boosting: 300
