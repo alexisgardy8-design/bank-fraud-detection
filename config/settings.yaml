@@ -9,3 +9,8 @@ data:
 split:
   train: 0.6
   validation: 0.2
+
+business:
+  review_cost: 5                              # assumption: cost of checking one alert
+  review_cost_sensitivity: [1, 2, 5, 10, 20, 50]
+  top_k: 100                                  # daily capacity of a small review team
