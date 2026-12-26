@@ -1,0 +1,11 @@
+seed: 42
+
+data:
+  path: data/raw/creditcard.csv
+  expected_rows: 284807
+  expected_frauds: 492
+
+# Shares of the timeline. The rest (20 %) is the test set.
+split:
+  train: 0.6
+  validation: 0.2
