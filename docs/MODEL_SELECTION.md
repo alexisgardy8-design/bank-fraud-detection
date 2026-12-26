@@ -1,6 +1,6 @@
 # Model selection
 
-How the fraud detection model was chosen, and what it can and cannot do. Every number below is read from the files in `reports/`, which `python main.py` generates.
+How the fraud detection model was chosen, and what it can and cannot do. The numbers come from the files in `reports/`, which `python main.py` generates. The tables are refreshed at each run, and a test checks the numbers in the text.
 
 ## 1. Problem and data
 
@@ -16,11 +16,13 @@ The data is the [Credit Card Fraud Detection](https://www.kaggle.com/datasets/ml
 
 **Split by time.** The model is trained on the past and judged on what comes next, as it would be in a bank.
 
+<!-- table: splits -->
 | Part | Transactions | Frauds | Fraud rate | Fraud amount | From hour | To hour |
 | --- | --- | --- | --- | --- | --- | --- |
 | train | 170,235 | 342 | 0.201% | 38,633 | 0.0 | 33.4 |
 | validation | 56,745 | 57 | 0.100% | 12,231 | 33.4 | 40.3 |
 | test | 56,746 | 74 | 0.130% | 7,728 | 40.3 | 48.0 |
+<!-- end -->
 
 **Rules followed**
 
@@ -84,7 +86,7 @@ All models in this section are trained without imbalance treatment, so that they
 
 **Results.** PR-AUC 0.771 on validation, 0.809 on test. Total cost on test: 2,959.
 
-**Strengths.** Cannot be told apart from the best model on validation. It trains in 0.3 s and one weight per feature describes it completely.
+**Strengths.** Cannot be told apart from the best model on validation. It trains in under a second and one weight per feature describes it completely.
 
 **Weaknesses.** It only sees additive effects. Its probabilities are far too low (see the calibration part of section 5), because the search chose a strong penalty. The score is good for ranking, not for reading as a probability.
 
@@ -102,7 +104,7 @@ All models in this section are trained without imbalance treatment, so that they
 
 **Strengths.** Lowest cost on test at the default review cost, though by a small margin that validation did not predict.
 
-**Weaknesses.** The slowest to train (25 s), and more false alerts than the logistic regression at the chosen threshold (24 against 2 on test).
+**Weaknesses.** The slowest to train, and more false alerts than the logistic regression at the chosen threshold (24 against 2 on test).
 
 **Decision.** Rejected. More complex, with no measurable gain on validation.
 
@@ -163,16 +165,18 @@ Each strategy was tuned again with the same budget, on logistic regression and o
 - **Undersampling**: legitimate transactions are dropped at random until there is 1 fraud for 10 of them.
 - **SMOTE**: synthetic frauds are created between real ones until the same 1 to 10 ratio.
 
+<!-- table: strategies -->
 | Model | Strategy | Validation PR-AUC | Validation cost | Test PR-AUC | Test cost |
 | --- | --- | --- | --- | --- | --- |
 | Logistic regression | None | 0.771 | 4,691 | 0.809 | 2,959 |
-| Logistic regression | Class weights | 0.630 | 4,859 | 0.677 | 4,359 |
-| Logistic regression | Undersampling | 0.771 | 4,691 | 0.805 | 2,960 |
+| Logistic regression | class weights | 0.630 | 4,859 | 0.677 | 4,359 |
+| Logistic regression | undersampling | 0.771 | 4,691 | 0.805 | 2,960 |
 | Logistic regression | SMOTE | 0.704 | 4,774 | 0.747 | 4,326 |
 | LightGBM | None | 0.779 | 4,688 | 0.788 | 2,955 |
-| LightGBM | Class weights | 0.769 | 4,700 | 0.788 | 2,934 |
-| LightGBM | Undersampling | 0.718 | 4,780 | 0.762 | 3,383 |
+| LightGBM | class weights | 0.769 | 4,700 | 0.788 | 2,934 |
+| LightGBM | undersampling | 0.718 | 4,780 | 0.762 | 3,383 |
 | LightGBM | SMOTE | 0.777 | 4,685 | 0.795 | 2,999 |
+<!-- end -->
 
 No strategy brings a clear gain on validation.
 
@@ -189,6 +193,7 @@ Models are sorted by validation PR-AUC. The selected model is in bold. Threshold
 
 ### Validation: used to choose
 
+<!-- table: validation -->
 | Model | PR-AUC | 95% interval | ROC-AUC | Precision | Recall | F1 | F2 | MCC | Precision top 100 | Recall top 100 | Fraud amount found | Total cost | Brier |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | LightGBM | 0.779 | 0.672 to 0.872 | 0.975 | 1.000 | 0.719 | 0.837 | 0.762 | 0.848 | 0.45 | 0.789 | 63.3% | 4,688 | 0.00031 |
@@ -204,25 +209,29 @@ Models are sorted by validation PR-AUC. The selected model is in bold. Threshold
 | Isolation Forest | 0.048 | 0.032 to 0.075 | 0.944 | 0.040 | 0.737 | 0.075 | 0.163 | 0.168 | 0.05 | 0.088 | 77.6% | 8,023 | n/a |
 | Amount rule | 0.002 | 0.001 to 0.004 | 0.498 | 0.005 | 0.035 | 0.008 | 0.016 | 0.010 | 0.00 | 0.000 | 28.3% | 10,840 | n/a |
 | Dummy | 0.001 | 0.001 to 0.001 | 0.500 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.00 | 0.000 | 0.0% | 12,231 | 0.00100 |
+<!-- end -->
 
+<!-- table: validation.counts -->
 | Model | Frauds caught | Frauds missed | False alerts | Correctly ignored | Training (s) | Scoring (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| LightGBM | 41 | 16 | 0 | 56688 | 3.4 | 0.53 |
-| LightGBM + SMOTE | 39 | 18 | 1 | 56687 | 3.7 | 0.57 |
-| XGBoost | 40 | 17 | 2 | 56686 | 4.5 | 0.08 |
+| LightGBM | 41 | 16 | 0 | 56688 | 3.4 | 0.54 |
+| LightGBM + SMOTE | 39 | 18 | 1 | 56687 | 3.7 | 0.54 |
+| XGBoost | 40 | 17 | 2 | 56686 | 4.5 | 0.09 |
 | Logistic regression + undersampling | 41 | 16 | 2 | 56686 | 0.1 | 0.01 |
 | **Logistic regression** | 41 | 16 | 2 | 56686 | 0.3 | 0.05 |
 | LightGBM + class weights | 42 | 15 | 3 | 56685 | 3.3 | 0.56 |
 | Random Forest | 45 | 12 | 28 | 56660 | 25.2 | 0.15 |
 | LightGBM + undersampling | 46 | 11 | 112 | 56576 | 0.2 | 0.61 |
-| Logistic regression + SMOTE | 44 | 13 | 16 | 56672 | 0.4 | 0.01 |
+| Logistic regression + SMOTE | 44 | 13 | 16 | 56672 | 0.4 | 0.02 |
 | Logistic regression + class weights | 44 | 13 | 33 | 56655 | 0.3 | 0.01 |
 | Isolation Forest | 42 | 15 | 1015 | 55673 | 0.5 | 0.21 |
 | Amount rule | 2 | 55 | 412 | 56276 | 0.0 | 0.00 |
 | Dummy | 0 | 57 | 0 | 56688 | 0.0 | 0.00 |
+<!-- end -->
 
 Gap between the best model on validation and the others (a positive gap favours the best model):
 
+<!-- table: validation.gaps -->
 | Compared with | PR-AUC gap | Low | High | Clear difference? |
 | --- | --- | --- | --- | --- |
 | Dummy | +0.778 | +0.671 | +0.871 | yes |
@@ -237,9 +246,11 @@ Gap between the best model on validation and the others (a positive gap favours 
 | LightGBM + class weights | +0.010 | -0.012 | +0.038 | no |
 | LightGBM + undersampling | +0.060 | +0.004 | +0.126 | yes |
 | LightGBM + SMOTE | +0.002 | -0.016 | +0.023 | no |
+<!-- end -->
 
 ### Test: used once, to measure
 
+<!-- table: test -->
 | Model | PR-AUC | 95% interval | ROC-AUC | Precision | Recall | F1 | F2 | MCC | Precision top 100 | Recall top 100 | Fraud amount found | Total cost | Brier |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | LightGBM | 0.788 | 0.691 to 0.870 | 0.970 | 0.963 | 0.703 | 0.812 | 0.743 | 0.822 | 0.58 | 0.784 | 65.3% | 2,955 | 0.00040 |
@@ -255,25 +266,29 @@ Gap between the best model on validation and the others (a positive gap favours 
 | Isolation Forest | 0.087 | 0.060 to 0.125 | 0.957 | 0.067 | 0.716 | 0.122 | 0.243 | 0.216 | 0.12 | 0.162 | 63.8% | 6,773 | n/a |
 | Amount rule | 0.001 | 0.001 to 0.003 | 0.385 | 0.004 | 0.014 | 0.006 | 0.009 | 0.004 | 0.00 | 0.000 | 19.5% | 7,603 | n/a |
 | Dummy | 0.001 | 0.001 to 0.002 | 0.500 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.00 | 0.000 | 0.0% | 7,728 | 0.00130 |
+<!-- end -->
 
+<!-- table: test.counts -->
 | Model | Frauds caught | Frauds missed | False alerts | Correctly ignored | Training (s) | Scoring (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| LightGBM | 52 | 22 | 2 | 56670 | 3.4 | 0.53 |
-| LightGBM + SMOTE | 52 | 22 | 3 | 56669 | 3.7 | 0.55 |
-| XGBoost | 53 | 21 | 2 | 56670 | 4.5 | 0.09 |
+| LightGBM | 52 | 22 | 2 | 56670 | 3.4 | 0.52 |
+| LightGBM + SMOTE | 52 | 22 | 3 | 56669 | 3.7 | 0.53 |
+| XGBoost | 53 | 21 | 2 | 56670 | 4.5 | 0.08 |
 | Logistic regression + undersampling | 53 | 21 | 3 | 56669 | 0.1 | 0.02 |
-| **Logistic regression** | 52 | 22 | 2 | 56670 | 0.3 | 0.01 |
-| LightGBM + class weights | 55 | 19 | 4 | 56668 | 3.3 | 0.56 |
-| Random Forest | 57 | 17 | 24 | 56648 | 25.2 | 0.14 |
-| LightGBM + undersampling | 59 | 15 | 92 | 56580 | 0.2 | 0.60 |
-| Logistic regression + SMOTE | 51 | 23 | 14 | 56658 | 0.4 | 0.01 |
+| **Logistic regression** | 52 | 22 | 2 | 56670 | 0.3 | 0.02 |
+| LightGBM + class weights | 55 | 19 | 4 | 56668 | 3.3 | 0.55 |
+| Random Forest | 57 | 17 | 24 | 56648 | 25.2 | 0.15 |
+| LightGBM + undersampling | 59 | 15 | 92 | 56580 | 0.2 | 0.59 |
+| Logistic regression + SMOTE | 51 | 23 | 14 | 56658 | 0.4 | 0.02 |
 | Logistic regression + class weights | 52 | 22 | 20 | 56652 | 0.3 | 0.01 |
-| Isolation Forest | 53 | 21 | 742 | 55930 | 0.5 | 0.23 |
+| Isolation Forest | 53 | 21 | 742 | 55930 | 0.5 | 0.28 |
 | Amount rule | 1 | 73 | 275 | 56397 | 0.0 | 0.00 |
 | Dummy | 0 | 74 | 0 | 56672 | 0.0 | 0.00 |
+<!-- end -->
 
 Gap between the selected model and the others on test (a positive gap favours the selected model):
 
+<!-- table: test.gaps -->
 | Compared with | PR-AUC gap | Low | High | Clear difference? |
 | --- | --- | --- | --- | --- |
 | Dummy | +0.808 | +0.717 | +0.885 | yes |
@@ -288,6 +303,7 @@ Gap between the selected model and the others on test (a positive gap favours th
 | LightGBM + class weights | +0.021 | -0.005 | +0.050 | no |
 | LightGBM + undersampling | +0.047 | +0.015 | +0.088 | yes |
 | LightGBM + SMOTE | +0.014 | -0.005 | +0.035 | no |
+<!-- end -->
 
 All models are trained and scored on a single core. Times depend on the computer and change slightly from one run to the next.
 
@@ -307,11 +323,13 @@ XGBoost and LightGBM have the best Brier scores. The logistic regression is badl
 
 Test set, at the threshold chosen on validation. The rank is the position of the transaction when all of them are sorted from most to least suspicious.
 
+<!-- table: errors -->
 | Outcome | Transactions | Total amount | Median amount | Largest amount | Median rank |
 | --- | --- | --- | --- | --- | --- |
 | caught fraud | 52 | 5,038.45 | 1.79 | 1,504.93 | 26 |
 | missed fraud | 22 | 2,689.22 | 8.64 | 1,096.99 | 264 |
 | false alert | 2 | 2.99 | 1.50 | 1.99 | 53 |
+<!-- end -->
 
 **Missed frauds.** 22 frauds out of 74 are missed, for a total of 2,689. The largest one, 1,097, makes up a large part of that amount: the total cost depends heavily on a few transactions. Half of the missed frauds are ranked beyond position 264, so lowering the threshold a little would not bring them back. To the model, they look like ordinary payments (section 7).
 
@@ -325,6 +343,7 @@ SHAP splits each score into one contribution per feature. A positive value pushe
 
 ![SHAP summary](../reports/figures/shap_summary.png)
 
+<!-- table: shap -->
 | Feature | Mean absolute SHAP | Mean SHAP, caught frauds | Mean SHAP, missed frauds |
 | --- | --- | --- | --- |
 | V14 | 0.196 | +1.913 | +0.538 |
@@ -335,6 +354,7 @@ SHAP splits each score into one contribution per feature. A positive value pushe
 | V17 | 0.079 | +0.457 | -0.088 |
 | V12 | 0.077 | +0.613 | +0.055 |
 | V16 | 0.065 | +0.256 | -0.036 |
+<!-- end -->
 
 - `V14` weighs the most: low values push strongly towards fraud. `V3`, `V10`, `V12`, `V16` and `V17` act in the same direction, `V4` and `V11` in the opposite one.
 - The missed frauds show these signals much more weakly. `V14` still points towards fraud on average, but far less, and the other contributions are small or slightly negative. The total stays below the threshold.
@@ -364,6 +384,7 @@ The cost curve is flat just below the chosen threshold and rises just above it, 
 
 **Sensitivity to the review cost.** For each assumption, the threshold is chosen again on validation and applied to test. The table gives the total cost on test.
 
+<!-- table: sensitivity -->
 | Model | Review cost 1 | Review cost 2 | Review cost 5 | Review cost 10 | Review cost 20 | Review cost 50 |
 | --- | --- | --- | --- | --- | --- | --- |
 | LightGBM | 3,035 | 2,793 | 2,955 | 3,225 | 3,765 | 5,385 |
@@ -379,6 +400,7 @@ The cost curve is flat just below the chosen threshold and rises just above it, 
 | Isolation Forest | 3,593 | 4,388 | 6,773 | 8,424 | 7,728 | 7,728 |
 | Amount rule | 4,734 | 6,175 | 7,603 | 8,708 | 7,728 | 7,728 |
 | Dummy | 7,728 | 7,728 | 7,728 | 7,728 | 7,728 | 7,728 |
+<!-- end -->
 
 ![Cost sensitivity](../reports/figures/cost_sensitivity.png)
 

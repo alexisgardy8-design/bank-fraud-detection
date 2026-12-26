@@ -10,6 +10,7 @@ LightGBM was slightly ahead on validation, but the difference is within the marg
 
 ## Benchmark on the test set
 
+<!-- table: test.short -->
 | Model | PR-AUC | 95% interval | Precision | Recall | Recall top 100 | Total cost |
 | --- | --- | --- | --- | --- | --- | --- |
 | LightGBM | 0.788 | 0.691 to 0.870 | 0.963 | 0.703 | 0.784 | 2,955 |
@@ -25,6 +26,7 @@ LightGBM was slightly ahead on validation, but the difference is within the marg
 | Isolation Forest | 0.087 | 0.060 to 0.125 | 0.067 | 0.716 | 0.162 | 6,773 |
 | Amount rule | 0.001 | 0.001 to 0.003 | 0.004 | 0.014 | 0.000 | 7,603 |
 | Dummy | 0.001 | 0.001 to 0.002 | 0.000 | 0.000 | 0.000 | 7,728 |
+<!-- end -->
 
 Models are sorted by validation PR-AUC. Total cost = missed fraud amounts + 5 per alert reviewed (an assumption that can be changed). "Recall top 100" is the share of frauds found among the 100 most suspicious transactions.
 
@@ -54,11 +56,11 @@ pip install -r requirements.txt
 Download the [dataset from Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and place it at `data/raw/creditcard.csv`. Then:
 
 ```bash
-python main.py    # trains everything, then writes reports/, the figures and the documents
+python main.py    # trains everything, then writes reports/ and refreshes the tables
 pytest            # works without the Kaggle file
 ```
 
-Assumptions, search spaces and the random seed are in `config/settings.yaml`. `README.md` and `docs/MODEL_SELECTION.md` are generated from `docs/templates/`: edit the templates, not the generated files. Only the measured times change from one run to the next.
+Assumptions, search spaces and the random seed are in `config/settings.yaml`. The tables of `README.md` and `docs/MODEL_SELECTION.md` are refreshed at each run. If a change in the settings moves the results, `pytest` lists the sentences to update. Only the measured times change from one run to the next.
 
 ## Limits
 

@@ -41,7 +41,7 @@ from src.report import (
     plot_pr_auc_intervals,
     plot_pr_curves,
     plot_shap,
-    write_documents,
+    update_documents,
 )
 
 REPORTS = ROOT / "reports"
@@ -205,7 +205,7 @@ def main():
     explain_selected(splits, trained, scores, selection, settings)
 
     print("5. Documents", flush=True)
-    write_documents()
+    update_documents()
 
 
 if __name__ == "__main__":

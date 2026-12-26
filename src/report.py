@@ -1,6 +1,5 @@
-"""Draw the figures and fill the documents with the generated numbers."""
+"""Draw the figures and refresh the tables of the documents."""
 
-import json
 import re
 
 import matplotlib
@@ -13,8 +12,9 @@ import shap
 from sklearn.calibration import calibration_curve
 from sklearn.metrics import precision_recall_curve
 
-from src.data import ROOT, load_settings
+from src.data import ROOT
 from src.evaluate import best_threshold
+from src.models import STRATEGIES
 
 BLUE, ORANGE, GREY, INK = "#257de0", "#f47230", "#b5b5b5", "#444444"
 # One fixed colour per model family, used in every figure.
@@ -133,7 +133,7 @@ def plot_shap(explanation, folder):
     save(plt.gcf(), folder, "shap_summary")
 
 
-DOCUMENTS = {"README.md": ROOT / "README.md", "MODEL_SELECTION.md": ROOT / "docs" / "MODEL_SELECTION.md"}
+DOCUMENTS = [ROOT / "README.md", ROOT / "docs" / "MODEL_SELECTION.md"]
 
 # Columns of the benchmark tables: metric in metrics.csv, header, format.
 BENCHMARK_COLUMNS = [
@@ -181,90 +181,82 @@ def frame_table(frame, headers, styles):
     return markdown_table(headers, rows)
 
 
-def collect_facts():
-    """Read the generated reports and return every number and table a document may use."""
+def strategies_table(metrics):
+    """Compare the imbalance strategies, validation and test side by side."""
+    tested = metrics.loc[metrics["strategy"] != "none", "model"].unique()
+    wide = metrics[metrics["model"].isin(tested)].pivot(
+        index=["model", "strategy"], columns="split", values=["pr_auc", "total_cost"])
+    rows = []
+    for model in tested:
+        for strategy in STRATEGIES:
+            row = wide.loc[(model, strategy)]
+            rows.append([
+                LABELS[model], "None" if strategy == "none" else LABELS[strategy],
+                f"{row['pr_auc', 'validation']:.3f}", f"{row['total_cost', 'validation']:,.0f}",
+                f"{row['pr_auc', 'test']:.3f}", f"{row['total_cost', 'test']:,.0f}"])
+    return markdown_table(
+        ["Model", "Strategy", "Validation PR-AUC", "Validation cost", "Test PR-AUC", "Test cost"], rows)
+
+
+def gaps_table(comparisons, split):
+    """PR-AUC gaps between the reference model of a split and all the others."""
+    part = comparisons[comparisons["split"] == split].copy()
+    part["other"] = part["other"].map(pretty)
+    part["clear_difference"] = part["clear_difference"].map({True: "yes", False: "no"})
+    return frame_table(
+        part[["other", "gap", "gap_low", "gap_high", "clear_difference"]],
+        ["Compared with", "PR-AUC gap", "Low", "High", "Clear difference?"], ["", "+.3f", "+.3f", "+.3f", ""])
+
+
+def sensitivity_table(sensitivity, metrics):
+    """Test cost of every model for each assumed review cost."""
+    order = metrics[metrics["split"] == "validation"].sort_values("pr_auc", ascending=False)["candidate"]
+    wide = sensitivity.pivot(index="candidate", columns="review_cost", values="test_cost")
+    wide = wide.loc[order].rename(index=pretty).reset_index()
+    costs = wide.columns[1:]
+    return frame_table(wide, ["Model", *[f"Review cost {cost}" for cost in costs]], ["", *[",.0f"] * len(costs)])
+
+
+def make_tables():
+    """Build every table of the documents from the files in reports/."""
     folder = ROOT / "reports"
     metrics = pd.read_csv(folder / "metrics.csv")
-    selection = json.loads((folder / "selection.json").read_text(encoding="utf-8"))
     comparisons = pd.read_csv(folder / "comparisons.csv")
-    sensitivity = pd.read_csv(folder / "cost_sensitivity.csv")
-    parameters = pd.read_csv(folder / "hyperparameters.csv")
-    shap_values = pd.read_csv(folder / "shap_importance.csv")
-    errors = pd.read_csv(folder / "error_analysis.csv")
-    splits = pd.read_csv(folder / "splits.csv")
-
-    facts = {"leader": pretty(selection["leader"]), "selected": pretty(selection["selected"]),
-             "threshold": selection["threshold"]}
-    for _, row in metrics.iterrows():
-        names = [row["candidate"]] + [role for role in ("leader", "selected") if selection[role] == row["candidate"]]
-        for name in names:
-            facts.update({f"{row['split']}.{name}.{key}": value for key, value in row.items()})
-            facts[f"{row['split']}.{name}.alerts"] = row["tp"] + row["fp"]
-            facts[f"{row['split']}.{name}.frauds_in_top_k"] = round(row["recall_top_k"] * (row["tp"] + row["fn"]))
-    for split in ("validation", "test"):  # share of the cost avoided by the selected model
-        for baseline in ("dummy", "amount_rule"):
-            facts[f"{split}.saving_vs_{baseline}"] = (
-                1 - facts[f"{split}.selected.total_cost"] / facts[f"{split}.{baseline}.total_cost"])
-    for _, row in comparisons.iterrows():
-        facts.update({f"gap.{row['split']}.{row['other']}.{key}": row[key] for key in ("gap", "gap_low", "gap_high")})
-    for _, row in splits.iterrows():
-        facts.update({f"split.{row['split']}.{key}": value for key, value in row.items()})
-    for _, row in errors.iterrows():
-        facts.update({f"errors.{row['outcome']}.{key}": value for key, value in row.items()})
-    for _, row in sensitivity.iterrows():
-        facts.update({f"sensitivity.{row['review_cost']}.{row['candidate']}.{key}": value for key, value in row.items()})
-    for _, row in parameters.iterrows():
-        facts[f"cv.{row['candidate']}"] = row["cv_pr_auc"]
-        settings = json.loads(row["params"])
-        facts[f"params.{row['candidate']}"] = ", ".join(f"`{key}={value}`" for key, value in settings.items())
-    duplicates = json.loads((folder / "duplicates.json").read_text(encoding="utf-8"))
-    facts.update({f"duplicates.{key}": value for key, value in duplicates.items()})
-
-    for split in ("validation", "test"):
-        facts[f"table.{split}"] = metrics_table(metrics, split, BENCHMARK_COLUMNS)
-        facts[f"table.{split}.counts"] = metrics_table(metrics, split, TIMING_COLUMNS)
-        facts[f"table.{split}.short"] = metrics_table(metrics, split, SHORT_COLUMNS)
-        part = comparisons[comparisons["split"] == split].copy()
-        part["other"] = part["other"].map(pretty)
-        part["clear_difference"] = part["clear_difference"].map({True: "yes", False: "no"})
-        facts[f"table.{split}.gaps"] = frame_table(
-            part[["other", "gap", "gap_low", "gap_high", "clear_difference"]],
-            ["Compared with", "PR-AUC gap", "Low", "High", "Clear difference?"], ["", "+.3f", "+.3f", "+.3f", ""])
-    facts["table.splits"] = frame_table(
-        splits, ["Part", "Transactions", "Frauds", "Fraud rate", "Fraud amount", "From hour", "To hour"],
-        ["", ",d", "d", ".3%", ",.0f", ".1f", ".1f"])
-    facts["table.errors"] = frame_table(
-        errors, ["Outcome", "Transactions", "Total amount", "Median amount", "Largest amount", "Median rank"],
-        ["", "d", ",.2f", ",.2f", ",.2f", ",.0f"])
-    facts["table.shap"] = frame_table(
-        shap_values.head(8), ["Feature", "Mean absolute SHAP", "Mean SHAP, caught frauds", "Mean SHAP, missed frauds"],
-        ["", ".3f", "+.3f", "+.3f"])
-    wide = sensitivity.pivot(index="candidate", columns="review_cost", values="test_cost")
-    order = metrics[metrics["split"] == "validation"].sort_values("pr_auc", ascending=False)["candidate"]
-    wide = wide.loc[order].rename(index=pretty).reset_index()
-    facts["table.sensitivity"] = frame_table(
-        wide, ["Model", *[f"Review cost {cost}" for cost in wide.columns[1:]]], ["", *[",.0f"] * (len(wide.columns) - 1)])
-    for section, values in load_settings().items():
-        if isinstance(values, dict):
-            facts.update({f"settings.{section}.{key}": value for key, value in values.items()})
-        else:
-            facts[f"settings.{section}"] = values
-    return facts
+    return {
+        "splits": frame_table(
+            pd.read_csv(folder / "splits.csv"),
+            ["Part", "Transactions", "Frauds", "Fraud rate", "Fraud amount", "From hour", "To hour"],
+            ["", ",d", "d", ".3%", ",.0f", ".1f", ".1f"]),
+        "strategies": strategies_table(metrics),
+        "validation": metrics_table(metrics, "validation", BENCHMARK_COLUMNS),
+        "validation.counts": metrics_table(metrics, "validation", TIMING_COLUMNS),
+        "validation.gaps": gaps_table(comparisons, "validation"),
+        "test": metrics_table(metrics, "test", BENCHMARK_COLUMNS),
+        "test.counts": metrics_table(metrics, "test", TIMING_COLUMNS),
+        "test.gaps": gaps_table(comparisons, "test"),
+        "test.short": metrics_table(metrics, "test", SHORT_COLUMNS),
+        "errors": frame_table(
+            pd.read_csv(folder / "error_analysis.csv"),
+            ["Outcome", "Transactions", "Total amount", "Median amount", "Largest amount", "Median rank"],
+            ["", "d", ",.2f", ",.2f", ",.2f", ",.0f"]),
+        "shap": frame_table(
+            pd.read_csv(folder / "shap_importance.csv").head(8),
+            ["Feature", "Mean absolute SHAP", "Mean SHAP, caught frauds", "Mean SHAP, missed frauds"],
+            ["", ".3f", "+.3f", "+.3f"]),
+        "sensitivity": sensitivity_table(pd.read_csv(folder / "cost_sensitivity.csv"), metrics),
+    }
 
 
-def render(name, facts):
-    """Replace each {{fact:format}} of a template. An unknown fact raises an error."""
-    template = (ROOT / "docs" / "templates" / name).read_text(encoding="utf-8")
-
-    def replace(match):
-        key, _, style = match.group(1).partition(":")
-        return format(facts[key.strip()], style)
-
-    return re.sub(r"\{\{(.+?)\}\}", replace, template)
+def refresh_tables(text, tables):
+    """Replace what sits between <!-- table: name --> and <!-- end --> by the current table."""
+    return re.sub(
+        r"(<!-- table: (.+?) -->\n).*?(\n<!-- end -->)",
+        lambda match: match.group(1) + tables[match.group(2)] + match.group(3), text, flags=re.DOTALL)
 
 
-def write_documents():
-    """Write README.md and MODEL_SELECTION.md from their templates."""
-    facts = collect_facts()
-    for name, path in DOCUMENTS.items():
-        path.write_text(render(name, facts), encoding="utf-8", newline="\n")
+def update_documents():
+    """Refresh the tables of both documents. The text around them is left untouched."""
+    tables = make_tables()
+    for path in DOCUMENTS:
+        text = refresh_tables(path.read_text(encoding="utf-8"), tables)
+        path.write_text(text, encoding="utf-8", newline="\n")
