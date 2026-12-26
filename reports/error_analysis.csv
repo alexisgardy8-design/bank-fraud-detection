@@ -1,0 +1,4 @@
+outcome,transactions,total_amount,median_amount,max_amount,median_rank
+caught fraud,52,5038.450000000001,1.795,1504.93,26.5
+missed fraud,22,2689.22,8.645,1096.99,264.0
+false alert,2,2.99,1.495,1.99,53.0
