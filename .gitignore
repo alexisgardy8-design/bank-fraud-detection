@@ -1,0 +1,10 @@
+# Kaggle data is not redistributed
+data/
+
+# Trained models, rebuilt by main.py
+models/
+
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
